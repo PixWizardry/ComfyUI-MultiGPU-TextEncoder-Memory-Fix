@@ -48,14 +48,6 @@ The installer backs up the original as `comfy/model_patcher.py.multigpu-clip.bak
 
 Restart ComfyUI. Run your workflow with the text encoder assigned to the secondary GPU. Change the prompt and run it again to exercise encoding. Confirm that the image completes, the encoder uses the intended GPU, and the repeated warning is absent. 
 
-Optional isolated regression test on a trusted checkout, before or after installation:
-
-~~~powershell
-python test_fix.py "C:\ComfyUI\"
-~~~
-
-Expect four PASS lines. The test executes selected methods from the local checkout using simulated patchers. It requires no GPU or model weights. It does not measure RAM or replace a real workflow test.
-
 ## Restore
 
 Stop ComfyUI, then run the following from this folder and restart.
