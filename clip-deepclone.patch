@@ -1,0 +1,27 @@
+diff --git a/comfy/model_patcher.py b/comfy/model_patcher.py
+index d901fe7e6..1bd3fe1ca 100644
+--- a/comfy/model_patcher.py
++++ b/comfy/model_patcher.py
+@@ -540,6 +540,22 @@ class ModelPatcher:
+         # __init__ only registered its own (default) load_device.
+         if hasattr(n, "register_load_device"):
+             n.register_load_device(n.load_device)
++        # A CPU CLIP factory can register its temporary patcher while loading.
++        # The new patcher now owns the same module. Retire only that temporary
++        # tracking entry; unloading the module would also affect the new owner.
++        if (getattr(temp_model_patcher, "is_clip", False) and temp_model_patcher is not self
++                and temp_model_patcher is not n and n.model is temp_model_patcher.model
++                and n.model is not self.model and getattr(temp_model_patcher.load_device, "type", None) == "cpu"
++                and getattr(n.load_device, "type", None) == "cuda"):
++            entries = comfy.model_management.current_loaded_models
++            for index in range(len(entries) - 1, -1, -1):
++                entry = entries[index]
++                if (entry.model is temp_model_patcher and entry.real_model is not None
++                        and entry.real_model() is n.model):
++                    entries.pop(index)
++                    if entry.model_finalizer is not None:
++                        entry.model_finalizer.detach()
++                    logging.debug("Retired temporary CPU CLIP registration for %s", type(n.model).__name__)
+         # multigpu clone should not have multigpu additional_models entry
+         n.remove_additional_models("multigpu")
+         # multigpu_clone all stored additional_models; make sure circular references are properly handled
